@@ -67,6 +67,251 @@ cmake ..
 make
 
 ./test_image
+## Project Structure
+
+```text
+image_upscaler-in-c-/
+│
+├── app.py
+├── CMakeLists.txt
+├── README.md
+├── libupscaler.so
+│
+├── build/
+│   ├── build.ninja
+│   ├── CMakeCache.txt
+│   └── ...
+│
+├── examples/
+│   ├── diddy.png
+│   ├── test.c
+│   ├── test_image.c
+│   ├── test_real_image.py
+│   ├── bilinear_compare.py
+│   ├── quality.py
+│   ├── quality/
+│   │   ├── nearest.png
+│   │   ├── bilinear.png
+│   │   ├── bilinear_fixed.png
+│   │   ├── bicubic.png
+│   │   ├── low_resolution.png
+│   │   └── quality_metrics.csv
+│   └── real_test_outputs/
+│       ├── nearest.png
+│       ├── bilinear.png
+│       ├── bilinear_fixed.png
+│       └── bicubic.png
+│
+├── include/
+│   ├── upsr_boundary.h
+│   ├── upsr_image.h
+│   ├── upsr_io.h
+│   └── upsr_resize.h
+│
+├── python/
+│   ├── test_engine.py
+│   └── upscaler/
+│       ├── __init__.py
+│       └── cengine.py
+│
+├── src/
+│   ├── image.c
+│   ├── io_stb.c
+│   ├── resize_nn.c
+│   ├── resize_bilinear.c
+│   ├── resize_bilinear_fixed.c
+│   ├── resize_bicubic.c
+│   └── tree.txt
+│
+└── third_party/
+    └── stb/
+        ├── stb_image.h
+        └── stb_image_write.h
+```
+
+**Note:** `build/`, `__pycache__/`, and the compiled `libupscaler.so` are generated artifacts. They generally should not be committed to Git. The shared library should be rebuilt in the target environment.
+
+---
+
+## Architecture
+
+```text
+                  USER
+                   |
+                   v
+             STREAMLIT UI
+                 app.py
+                   |
+                   v
+            PYTHON APPLICATION
+                   |
+                   v
+             ctypes WRAPPER
+           python/upscaler/
+                   |
+                   v
+             libupscaler.so
+                   |
+          +--------+--------+
+          |        |        |
+          v        v        v
+        Nearest  Bilinear  Bicubic
+                 / Fixed
+                   |
+                   v
+              OUTPUT IMAGE
+```
+
+The C engine handles the core interpolation operations. Python provides the interface between the native library and the Streamlit application.
+
+---
+
+## Building the C Shared Library
+
+### Requirements
+
+- GCC or Clang
+- CMake
+- Ninja (if using the Ninja generator)
+- Python 3.12 or compatible version
+- NumPy
+- Pillow
+- Streamlit
+
+### Build using GCC
+
+Run from the repository root:
+
+```bash
+gcc -shared -fPIC -O3 -Wall -Wextra -std=c11 \
+    -Iinclude \
+    src/image.c \
+    src/resize_nn.c \
+    src/resize_bilinear.c \
+    src/resize_bilinear_fixed.c \
+    src/resize_bicubic.c \
+    -lm \
+    -o libupscaler.so
+```
+
+### Verify exported symbols
+
+```bash
+nm -D libupscaler.so | grep -E 'upsr_image_free|upsr_resize_'
+```
+
+---
+
+## Running the Python Engine
+
+Install dependencies:
+
+```bash
+pip install numpy pillow
+```
+
+Run the engine tests:
+
+```bash
+PYTHONPATH=python python python/test_engine.py
+```
+
+Run the real-image test:
+
+```bash
+PYTHONPATH=python python examples/test_real_image.py
+```
+
+---
+
+## Running the Streamlit Application
+
+Install Streamlit:
+
+```bash
+pip install streamlit
+```
+
+Launch the application from the repository root:
+
+```bash
+streamlit run app.py
+```
+
+The application provides:
+
+- Image upload.
+- Algorithm selection.
+- 2×, 3× and 4× scaling.
+- Comparison of interpolation algorithms.
+- Processing-time measurements.
+- Output image previews.
+- PNG downloads.
+
+---
+
+## Benchmarking
+
+The project contains two useful evaluation scripts:
+
+| Script | Purpose |
+|---|---|
+| `examples/bilinear_compare.py` | Compares floating-point and fixed-point bilinear implementations |
+| `examples/quality.py` | Evaluates image reconstruction quality using PSNR and SSIM |
+
+The quality evaluation uses a low-resolution image generated from the original image, then compares the upscaled output against the original reference.
+
+### Preliminary Results
+
+| Algorithm | PSNR (dB) | SSIM |
+|---|---:|---:|
+| Nearest Neighbour | 31.88 | 0.97186 |
+| Bilinear | 33.52 | 0.98421 |
+| Fixed-point Bilinear | 33.44 | 0.98354 |
+| Bicubic | 33.03 | 0.98474 |
+
+These results represent the current single-image benchmark, not a general ranking of interpolation algorithms.
+
+---
+
+## Repository Hygiene
+
+Recommended `.gitignore`:
+
+```gitignore
+# Build artifacts
+build/
+*.so
+*.o
+*.a
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+```
+
+Keep source code, test scripts, benchmark CSV files, and selected demonstration images in Git. Avoid committing generated build files or Python bytecode.
+
+---
+
+## Future Development
+
+1. Improve memory safety and input validation in the C engine.
+2. Expand benchmarking to multiple image datasets and scaling factors.
+3. Profile runtime and memory consumption.
+4. Explore SIMD acceleration.
+5. Integrate ESPCN as the first neural super-resolution model.
+6. Compare classical interpolation against neural super-resolution.
+7. Deploy the Streamlit application using a reproducible build process.
 
 
 
