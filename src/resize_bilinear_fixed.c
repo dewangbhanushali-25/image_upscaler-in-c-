@@ -18,8 +18,8 @@ upsr_image_t* upsr_resize_bilinear_fixed(const upsr_image_t *src, int dst_w, int
         return NULL;
 
     // Fixed-point scale factors (16.16)
-    int32_t scale_x = ((int32_t)src->width << FP_SHIFT) / dst_w;
-    int32_t scale_y = ((int32_t)src->height << FP_SHIFT) / dst_h;
+    int32_t scale_x =(int32_t)(((int64_t)src->width << FP_SHIFT) / dst_w);
+    int32_t scale_y =(int32_t)(((int64_t)src->height << FP_SHIFT) / dst_h);
 
     for (int y_d = 0; y_d < dst_h; y_d++) {
         // Map destination y to source y: src_y = (y_d + 0.5) * scale - 0.5
@@ -76,4 +76,4 @@ upsr_image_t* upsr_resize_bilinear_fixed(const upsr_image_t *src, int dst_w, int
  * interploation : the weighhts (dx,dy) become integers between 0 and 65536
  * precision : we must be careful with multilications ; multiplying two 16.16 numbers results in 32.32 number , so we must shifet back dow,
 
- */e
+ */

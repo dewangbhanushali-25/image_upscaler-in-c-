@@ -1,8 +1,9 @@
 //
 // Created by dew on 1/19/26.
 //
+#
 
-#include <stdio.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <math.h>
 #include "upsr_image.h"
@@ -75,8 +76,8 @@ for (int y_d = 0; y_d < dst_h; y_d++) {
          */
         const uint8_t *p00 =  src->data + (y0 * src->width + x0) * src->channels;
         const uint8_t *p10 =  src->data + (y0 * src->width + x1) * src->channels;
-        const uint8_t *p01 = src->data + (y1 * src->width + x1) * src->channels;
-        const uint8_t *p11 = src->data + (y1 * src->width + x0) * src->channels;
+        const uint8_t *p01 = src->data + (y1 * src->width + x0) * src->channels;
+        const uint8_t *p11 = src->data + (y1 * src->width + x1) * src->channels;
 // destination pixel pointer
 uint8_t *p_dst =
     dst->data + (y_d * dst->width  + x_d) * dst->channels;
