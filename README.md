@@ -273,6 +273,11 @@ The quality evaluation uses a low-resolution image generated from the original i
 These results represent the current single-image benchmark, not a general ranking of interpolation algorithms.
 
 ---
+## Project Demo
+
+[![Image Upscaler Demo](https://img.youtube.com/vi/IGRcbKf474w/maxresdefault.jpg)](https://youtu.be/IGRcbKf474w)
+
+*Watch the complete demonstration of the image upscaling engine, algorithm comparison, and application interface.*
 
 ## Repository Hygiene
 
